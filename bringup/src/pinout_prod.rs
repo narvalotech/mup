@@ -51,8 +51,7 @@ use assign_resources::assign_resources;
 
 assign_resources! {
     clock: ClockResources {
-        // FIXME: implement clock-out
-        out: PIN_23,
+        out: PIN_23,            // GPOUT-1
     },
 
     i2c: I2CResources {

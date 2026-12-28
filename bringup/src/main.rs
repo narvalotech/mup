@@ -13,7 +13,8 @@ use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 use embassy_sync::blocking_mutex::Mutex;
 use embassy_rp::spi::{Spi, Config as SpiConfig};
 use embassy_rp::spi;
-use embassy_rp::gpio::{Output, Input, Level, Pull};
+use embassy_rp::gpio::{Output, Level};
+use embassy_rp::clocks;
 use static_cell::StaticCell;
 use core::cell::RefCell;
 
@@ -63,6 +64,12 @@ static I2C_BUS: StaticCell<AsyncMutex<NoopRawMutex, pinout::I2cBus>> = StaticCel
 async fn main(_spawner: Spawner) {
     let p = embassy_rp::init(Default::default());
     let r = split_resources!(p);
+
+    let gpout = clocks::Gpout::new(r.clock.out);
+    gpout.set_src(clocks::GpoutSrc::Xosc);
+    gpout.enable();
+    let freq = gpout.get_freq();
+    info!("Freq: {} Hz", freq);
 
     let spi = Spi::new_blocking(
         r.spi.spi,
