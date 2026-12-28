@@ -34,7 +34,7 @@ pub mod pinout_prod;
 
 use crate::pinout_prod as pinout;
 // use crate::pinout_dev as pinout;
-use pinout::{SpiBus, SpiResources, ClockResources, DisplayResources, I2CResources, DacResources, AnalogResources, AssignedResources};
+use pinout::{SpiBus, SpiResources, ClockResources, DisplayResources, I2CResources, DacResources, I2SResources, AnalogResources, AssignedResources};
 
 #[allow(unused_imports)]
 use crate::sd::test_sd;
@@ -64,6 +64,8 @@ static I2C_BUS: StaticCell<AsyncMutex<NoopRawMutex, pinout::I2cBus>> = StaticCel
 async fn main(_spawner: Spawner) {
     let p = embassy_rp::init(Default::default());
     let r = split_resources!(p);
+
+    info!("hello");
 
     let gpout = clocks::Gpout::new(r.clock.out);
     gpout.set_src(clocks::GpoutSrc::Xosc);
@@ -106,14 +108,14 @@ async fn main(_spawner: Spawner) {
         i2c::Config::default(),
     );
     let i2c_bus: &'static AsyncMutex<NoopRawMutex, pinout::I2cBus> = I2C_BUS.init(AsyncMutex::new(i2c));
-    let i2c_dev_cap = I2cDevice::new(i2c_bus);
+    // let i2c_dev_cap = I2cDevice::new(i2c_bus);
     // let _cap = test_cap(i2c_dev_cap, Input::new(r.i2c.interrupt_cap, Pull::Up)).await;
 
-    test_buttons(r.buttons).await;
+    // test_buttons(r.buttons).await;
 
-    // DAC not soldered
-    // let i2c_dev_dac = I2cDevice::new(i2c_bus);
-    // let _dac = test_dac_init(r.dac, i2c_dev_dac).await; // keep dac driver alive
+    let i2c_dev_dac = I2cDevice::new(i2c_bus);
+    let _dac = test_dac_init(r.dac, i2c_dev_dac).await; // keep dac driver alive
+    test_dac(r.i2s).await;
 
     loop {
         Timer::after_secs(1).await;

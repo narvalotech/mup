@@ -62,13 +62,16 @@ assign_resources! {
     },
 
     dac: DacResources {
+        reset: PIN_24,
+        interrupt: PIN_16,
+    },
+
+    i2s: I2SResources {
         dma: DMA_CH0,
         pio: PIO0,
         sclk: PIN_20,
         lrck: PIN_21,
         din: PIN_22,
-        reset: PIN_24,
-        interrupt: PIN_16,
     },
 
     spi: SpiResources {

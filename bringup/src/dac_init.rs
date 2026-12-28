@@ -297,14 +297,16 @@ pub async fn test_dac_init(rd: DacResources, i2c: DacI2c) -> Cs43131<DacType> {
     );
 
     let mut dac = Cs43131::new(interface);
+
     info!("toggle reset");
     dac.interface.reset().await.unwrap();
+    embassy_time::Delay.delay_ms(100).await;
 
-    {
-        info!("reading serial number");
-        let snr = dac.global().device_id()
-                              .read_async().await.unwrap().dev_id();
-        info!("serial number: {=u32:x}", snr);
+    info!("reading serial number");
+    let res = dac.global().device_id().read_async().await;
+    match res {
+        Err(_) => {info!("error");},
+        Ok(snr) => {info!("snr ok: {}", snr.dev_id());}
     }
 
     {

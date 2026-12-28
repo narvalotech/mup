@@ -1,5 +1,6 @@
 use core::mem;
 
+use defmt::*;
 use defmt_rtt as _;
 use embassy_rp::pio::{InterruptHandler, Pio};
 use embassy_rp::pio_programs::i2s::{PioI2sOut, PioI2sOutProgram};
@@ -8,7 +9,7 @@ use embassy_rp::peripherals::{DMA_CH0, PIO0};
 use panic_probe as _;
 use static_cell::StaticCell;
 
-use crate::DacResources;
+use crate::I2SResources;
 
 bind_interrupts!(struct Irqs {
     PIO0_IRQ_0 => InterruptHandler<PIO0>;
@@ -19,7 +20,7 @@ const SAMPLE_RATE: u32 = 48_000;
 const BIT_DEPTH: u32 = 16;
 
 const LEFT_FREQ: u32 = 220; // A3
-const RIGHT_FREQ: u32 = 440; // A4, one octave above left
+const RIGHT_FREQ: u32 = 220; // A4, one octave above left
 
 fn phase_step(freq_hz: u32) -> i32 {
     ((freq_hz << 16) / SAMPLE_RATE) as i32
@@ -29,14 +30,13 @@ fn triangle_sample(phase: i32) -> i32 {
     (phase as i16 as i32).abs() - 16384
 }
 
-pub async fn test_dac(rd: DacResources) {
+pub async fn test_dac(rd: I2SResources) {
     // Setup pio state machine for i2s output
     let Pio { mut common, sm0, .. } = Pio::new(rd.pio, Irqs);
 
     // Library pinout limitation:
     // LRCK = BCLK + 1
-    // => motherboard has LRCK = BCLK - 1 :'(
-    // To test PIO mod, swap the two wires on the devboard
+    // => had to rework motherboard to swap them
     let bit_clock_pin = rd.sclk;
     let left_right_clock_pin = rd.lrck;
     let data_pin = rd.din;
@@ -67,6 +67,8 @@ pub async fn test_dac(rd: DacResources) {
     let right_step = phase_step(RIGHT_FREQ);
     let mut left_phase: i32 = 0;
     let mut right_phase: i32 = 0;
+
+    info!("starting I2S loop");
 
     loop {
         // trigger transfer of front buffer data to the pio fifo
