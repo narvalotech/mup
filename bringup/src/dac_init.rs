@@ -429,10 +429,10 @@ pub async fn test_dac_init(rd: DacResources, i2c: DacI2c) -> Cs43131<DacType> {
         }).await.unwrap();
 
         dac.headphone_pcm().pcm_volume_b().write_async(|w| {
-            w.set_pcm_volume_b(0);  // 0dB
+            w.set_pcm_volume_b(10);  // 0dB
         }).await.unwrap();
         dac.headphone_pcm().pcm_volume_a().write_async(|w| {
-            w.set_pcm_volume_a(0);  // 0dB
+            w.set_pcm_volume_a(10);  // 0dB
         }).await.unwrap();
 
         dac.headphone_pcm().pcm_path_signal_control_1().write_async(|w| {

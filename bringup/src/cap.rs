@@ -197,7 +197,7 @@ pub async fn test_cap(i2c: CapI2c, interrupt: Input<'static>) -> Cap1296<CapType
 
     info!("start reading CAP");
 
-    for _ in 0..1000 {
+    for _ in 0..10 {
         info!("sleep");
         wait_touch(&mut cap, true).await;
         for _ in 0..10 {

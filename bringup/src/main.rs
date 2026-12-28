@@ -13,7 +13,7 @@ use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 use embassy_sync::blocking_mutex::Mutex;
 use embassy_rp::spi::{Spi, Config as SpiConfig};
 use embassy_rp::spi;
-use embassy_rp::gpio::{Output, Level};
+use embassy_rp::gpio::{Output, Input, Level, Pull};
 use embassy_rp::clocks;
 use static_cell::StaticCell;
 use core::cell::RefCell;
@@ -73,6 +73,24 @@ async fn main(_spawner: Spawner) {
     let freq = gpout.get_freq();
     info!("Freq: {} Hz", freq);
 
+    let i2c = i2c::I2c::new_async(
+        r.i2c.i2c,
+        r.i2c.scl,
+        r.i2c.sda,
+        pinout::Irqs,
+        i2c::Config::default(),
+    );
+    let i2c_bus: &'static AsyncMutex<NoopRawMutex, pinout::I2cBus> = I2C_BUS.init(AsyncMutex::new(i2c));
+    let i2c_dev_dac = I2cDevice::new(i2c_bus);
+    let i2c_dev_cap = I2cDevice::new(i2c_bus);
+
+    let _dac = test_dac_init(r.dac, i2c_dev_dac).await; // keep dac driver alive
+    test_dac(r.i2s).await;
+
+    let _cap = test_cap(i2c_dev_cap, Input::new(r.i2c.interrupt_cap, Pull::Up)).await;
+
+    test_buttons(r.buttons).await;
+
     let spi = Spi::new_blocking(
         r.spi.spi,
         r.spi.sck,
@@ -91,31 +109,14 @@ async fn main(_spawner: Spawner) {
     display_cfg.phase = spi::Phase::CaptureOnSecondTransition;
     display_cfg.polarity = spi::Polarity::IdleHigh;
     let cs_display = Output::new(r.spi.cs_disp, Level::High);
-    let _spi_dev_display = SpiDeviceWithConfig::new(spi_bus, cs_display, display_cfg);
-    // test_display(r.disp, spi_dev_display).await;
+    let spi_dev_display = SpiDeviceWithConfig::new(spi_bus, cs_display, display_cfg);
+    test_display(r.disp, spi_dev_display).await;
 
     let mut sd_cfg = SpiConfig::default();
     sd_cfg.frequency = SD_FREQ;
     let cs_sd = Output::new(r.spi.cs_sd, Level::High);
-    let _spi_dev_sd = SpiDeviceWithConfig::new(spi_bus, cs_sd, sd_cfg);
-    // test_sd(spi_dev_sd).await;
-
-    let i2c = i2c::I2c::new_async(
-        r.i2c.i2c,
-        r.i2c.scl,
-        r.i2c.sda,
-        pinout::Irqs,
-        i2c::Config::default(),
-    );
-    let i2c_bus: &'static AsyncMutex<NoopRawMutex, pinout::I2cBus> = I2C_BUS.init(AsyncMutex::new(i2c));
-    // let i2c_dev_cap = I2cDevice::new(i2c_bus);
-    // let _cap = test_cap(i2c_dev_cap, Input::new(r.i2c.interrupt_cap, Pull::Up)).await;
-
-    // test_buttons(r.buttons).await;
-
-    let i2c_dev_dac = I2cDevice::new(i2c_bus);
-    let _dac = test_dac_init(r.dac, i2c_dev_dac).await; // keep dac driver alive
-    test_dac(r.i2s).await;
+    let spi_dev_sd = SpiDeviceWithConfig::new(spi_bus, cs_sd, sd_cfg);
+    test_sd(spi_dev_sd).await;
 
     loop {
         Timer::after_secs(1).await;

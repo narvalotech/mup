@@ -70,7 +70,7 @@ pub async fn test_dac(rd: I2SResources) {
 
     info!("starting I2S loop");
 
-    loop {
+    for _ in 0..100 {
         // trigger transfer of front buffer data to the pio fifo
         // but don't await the returned future, yet
         let dma_future = i2s.write(front_buffer);
@@ -92,4 +92,6 @@ pub async fn test_dac(rd: I2SResources) {
         dma_future.await;
         mem::swap(&mut back_buffer, &mut front_buffer);
     }
+
+    info!("stopping I2S loop");
 }

@@ -60,7 +60,9 @@ pub async fn test_buttons(r: AnalogResources) {
     let mut dir = Channel::new_pin(r.direction_mux, embassy_rp::gpio::Pull::None);
     let mut sel = Channel::new_pin(r.select_mux, embassy_rp::gpio::Pull::None);
 
-    loop {
+    info!("Testing buttons");
+
+    for _ in 0..50 {
         match adc.read(&mut dir).await {
             Ok(raw) => {
                 if let Some(b) = decode_dir(raw as i32) {
@@ -83,6 +85,6 @@ pub async fn test_buttons(r: AnalogResources) {
             }
         }
 
-        Timer::after(Duration::from_millis(50)).await;
+        Timer::after(Duration::from_millis(100)).await;
     }
 }
