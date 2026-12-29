@@ -13,5 +13,6 @@ pkgs.mkShell {
     rustToolchain
     pkgs.rust-analyzer
     pkgs.picotool
+    (pkgs.python3.withPackages (ps: [ ps.pyusb ]))
   ];
 }
