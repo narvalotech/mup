@@ -256,6 +256,7 @@ dependencies = [
  "heapless 0.8.0",
  "mipidsi",
  "panic-probe",
+ "pure_wav",
  "static_cell",
 ]
 
@@ -1689,6 +1690,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "pure_riff"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "23dd886d858dc09a40e774455a75b42f9eb4c43301cda1248795d856678d9a0d"
+dependencies = [
+ "zerocopy",
+]
+
+[[package]]
+name = "pure_wav"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0945996db174361c5c7a565cfcc5c0ef5fc6b4ac282b5ca2b156bbddd47cc7e2"
+dependencies = [
+ "pure_riff",
+ "zerocopy",
 ]
 
 [[package]]

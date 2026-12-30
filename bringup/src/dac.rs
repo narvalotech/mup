@@ -2,19 +2,13 @@ use core::mem;
 
 use defmt::*;
 use defmt_rtt as _;
-use embassy_rp::pio::{InterruptHandler, Pio};
+use embassy_rp::pio::{Pio};
 use embassy_rp::pio_programs::i2s::{PioI2sOut, PioI2sOutProgram};
-use embassy_rp::{bind_interrupts, dma};
-use embassy_rp::peripherals::{DMA_CH0, PIO0};
 use panic_probe as _;
 use static_cell::StaticCell;
 
-use crate::I2SResources;
-
-bind_interrupts!(struct Irqs {
-    PIO0_IRQ_0 => InterruptHandler<PIO0>;
-    DMA_IRQ_0 => dma::InterruptHandler<DMA_CH0>;
-});
+use crate::{I2SResources};
+use crate::pinout::{I2sSink, I2sIrqs};
 
 const SAMPLE_RATE: u32 = 48_000;
 const BIT_DEPTH: u32 = 16;
@@ -30,9 +24,9 @@ fn triangle_sample(phase: i32) -> i32 {
     (phase as i16 as i32).abs() - 16384
 }
 
-pub async fn test_dac(rd: I2SResources) {
+pub async fn i2s_init(rd: I2SResources) -> I2sSink {
     // Setup pio state machine for i2s output
-    let Pio { mut common, sm0, .. } = Pio::new(rd.pio, Irqs);
+    let Pio { mut common, sm0, .. } = Pio::new(rd.pio, I2sIrqs);
 
     // Library pinout limitation:
     // LRCK = BCLK + 1
@@ -42,18 +36,21 @@ pub async fn test_dac(rd: I2SResources) {
     let data_pin = rd.din;
 
     let program = PioI2sOutProgram::new(&mut common);
-    let mut i2s = PioI2sOut::new(
+    PioI2sOut::new(
         &mut common,
         sm0,
         rd.dma,
-        Irqs,
+        I2sIrqs,
         data_pin,
         bit_clock_pin,
         left_right_clock_pin,
         SAMPLE_RATE,
         BIT_DEPTH,
         &program,
-    );
+    )
+}
+
+pub async fn i2s_triangle_wave_test(i2s: &mut I2sSink) {
     i2s.start();
 
     // create two audio buffers (back and front) which will take turns being
@@ -94,4 +91,5 @@ pub async fn test_dac(rd: I2SResources) {
     }
 
     info!("stopping I2S loop");
+    i2s.stop();
 }
