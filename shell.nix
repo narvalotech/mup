@@ -12,6 +12,7 @@ pkgs.mkShell {
   buildInputs = [
     rustToolchain
     pkgs.rust-analyzer
+    pkgs.cargo-shear
     pkgs.picotool
     (pkgs.python3.withPackages (ps: [ ps.pyusb ]))
   ];

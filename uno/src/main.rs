@@ -12,7 +12,6 @@ use embassy_embedded_hal::shared_bus::blocking::spi::SpiDeviceWithConfig;
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 use embassy_sync::blocking_mutex::Mutex;
 use embassy_rp::spi::{Spi, Config as SpiConfig};
-use embassy_rp::spi;
 use embassy_rp::gpio::{Output, Input, Level, Pull};
 use embassy_rp::clocks;
 use static_cell::StaticCell;
@@ -26,7 +25,6 @@ use embassy_sync::mutex::Mutex as AsyncMutex;
 pub mod buttons;
 pub mod cap;
 pub mod sd;
-pub mod disp;
 pub mod dac;
 pub mod dac_init;
 pub mod pinout_prod;
@@ -38,8 +36,6 @@ use pinout::{SpiBus, SpiResources, ClockResources, DisplayResources, I2CResource
 
 #[allow(unused_imports)]
 use crate::sd::test_sd;
-#[allow(unused_imports)]
-use crate::disp::test_display;
 #[allow(unused_imports)]
 use crate::dac::{i2s_init, i2s_triangle_wave_test};
 #[allow(unused_imports)]
@@ -53,7 +49,6 @@ use crate::buttons::test_buttons;
 #[used]
 pub static IMAGE_DEF: embassy_rp::block::ImageDef = embassy_rp::block::ImageDef::secure_exe();
 
-const DISPLAY_FREQ: u32 = 32_000_000;
 const SD_FREQ: u32 = 400_000;
 
 static SPI_BUS: StaticCell<Mutex<NoopRawMutex, RefCell<SpiBus>>> = StaticCell::new();
@@ -92,7 +87,6 @@ async fn main(_spawner: Spawner) {
 
     let _dac = test_dac_init(r.dac, i2c_dev_dac).await; // keep dac driver alive
     let mut i2s = i2s_init(r.i2s).await;
-    // i2s_triangle_wave_test(&mut i2s).await;
 
     // ================== SPI setup ==================
 
@@ -120,16 +114,6 @@ async fn main(_spawner: Spawner) {
     let _cap = test_cap(i2c_dev_cap, Input::new(r.i2c.interrupt_cap, Pull::Up)).await;
 
     test_buttons(r.buttons).await;
-
-    // ================== Display setup ==================
-
-    let mut display_cfg = SpiConfig::default();
-    display_cfg.frequency = DISPLAY_FREQ;
-    display_cfg.phase = spi::Phase::CaptureOnSecondTransition;
-    display_cfg.polarity = spi::Polarity::IdleHigh;
-    let cs_display = Output::new(r.spi.cs_disp, Level::High);
-    let spi_dev_display = SpiDeviceWithConfig::new(spi_bus, cs_display, display_cfg);
-    test_display(r.disp, spi_dev_display).await;
 
     loop {
         Timer::after_secs(1).await;
