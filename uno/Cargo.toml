@@ -1,0 +1,48 @@
+[package]
+name = "bringup"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+embassy-embedded-hal = { version = "0.6.0", features = ["defmt"] }
+embassy-sync = { version = "0.8.0", features = ["defmt"] }
+embassy-executor = { version = "0.10.0", features = ["platform-cortex-m", "executor-thread", "defmt"] }
+embassy-time = { version = "0.5.1", features = ["defmt-timestamp-uptime"] }
+embassy-rp = { version = "0.10.0", features = ["rp235xa", "time-driver", "critical-section-impl"] }
+embassy-futures = { version = "0.1.2" }
+
+defmt = "1.0.1"
+defmt-rtt = "1.0.0"
+
+cortex-m = { version = "0.7.6", features = ["inline-asm"] }
+cortex-m-rt = "0.7.0"
+critical-section = "1.1"
+panic-probe = { version = "1.0.0", features = ["print-defmt"] }
+
+embedded-hal-1 = { package = "embedded-hal", version = "1.0" }
+embedded-hal-async = "1.0"
+embedded-io-async = { version = "0.7.0", features = ["defmt"] }
+
+embedded-sdmmc = { version = "0.10", default-features = false, features = ["defmt-log"] }
+heapless = "0.8"
+
+embedded-graphics = "0.8.1"
+mipidsi = "0.8.0"
+display-interface-spi = "0.5.0"
+display-interface = "0.5.0"
+static_cell = "2.1.1"
+assign-resources = "0.5.0"
+device-driver = { version = "2.1.1", features = ["macros"] }
+pure_wav = "2.0.0"
+
+[profile.release]
+# Enable generation of debug symbols even on release builds
+debug = true
+
+[package.metadata.embassy]
+build = [
+  { target = "thumbv8m.main-none-eabihf", artifact-dir = "out" }
+]
+
+[lints.rust]
+linker_messages = "allow" # gets rid of 8-byte alignment message
